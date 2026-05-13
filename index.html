@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yash — SDET 16-Day Study Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* backgrounds — slightly lighter so cards pop */
+    --bg:#0f0f17;--bg2:#191926;--bg3:#22223a;--bg4:#2e2e48;
+    /* borders — much more visible */
+    --border:rgba(255,255,255,0.13);--border2:rgba(255,255,255,0.26);
+    /* text — high contrast hierarchy */
+    --text:#f2f2fa;        /* primary: near-white, sharp */
+    --text2:#c0c0d8;       /* secondary: clearly readable grey-blue */
+    --text3:#8888aa;       /* tertiary: muted but legible — no longer invisible */
+    /* accents — bumped up for readability on dark bg */
+    --java:#a899ff;--java-bg:rgba(168,153,255,0.13);
+    --dsa:#ff9e80;--dsa-bg:rgba(255,158,128,0.13);
+    --selenium:#52e8a8;--selenium-bg:rgba(82,232,168,0.13);
+    --api:#72ccff;--api-bg:rgba(114,204,255,0.13);
+    --cicd:#ffe47a;--cicd-bg:rgba(255,228,122,0.13);
+    --sf:#ff8fcb;--sf-bg:rgba(255,143,203,0.13);
+    --mixed:#c0c0d8;--mixed-bg:rgba(192,192,216,0.13);
+    --done:#52e8a8;--done-bg:rgba(82,232,168,0.11);
+    --radius:10px;--radius-lg:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;line-height:1.7;font-size:16px;}
+  .header{border-bottom:1px solid var(--border);padding:1.5rem 2.5rem 1.25rem;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;position:sticky;top:0;background:var(--bg);z-index:100;backdrop-filter:blur(10px);}
+  .header-left h1{font-size:1.65rem;font-weight:800;letter-spacing:-0.03em;}
+  .header-left h1 span{color:var(--java);}
+  .header-left p{font-size:0.85rem;color:var(--text2);font-family:'JetBrains Mono',monospace;margin-top:3px;}
+  .header-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .overall-progress{display:flex;align-items:center;gap:10px;background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:8px 14px;}
+  .overall-progress .pct{font-size:1.5rem;font-weight:800;color:var(--done);font-family:'JetBrains Mono',monospace;min-width:56px;}
+  .track-bar-wrap{width:90px;}
+  .track-bar{height:5px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-top:5px;}
+  .track-bar-fill{height:100%;background:var(--done);border-radius:2px;transition:width 0.5s ease;}
+  .btn-reset{font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--text2);background:none;border:1px solid var(--border2);border-radius:var(--radius);padding:7px 14px;cursor:pointer;transition:all 0.2s;}
+  .btn-reset:hover{color:var(--text);border-color:var(--text3);}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;padding:0.8rem 2.5rem;border-bottom:1px solid var(--border);background:var(--bg2);}
+  .leg{display:flex;align-items:center;gap:6px;font-size:0.8rem;color:var(--text2);font-family:'JetBrains Mono',monospace;}
+  .leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;padding:1rem 2.5rem;border-bottom:1px solid var(--border);}
+  .stat{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:14px 16px;}
+  .stat-val{font-size:1.75rem;font-weight:800;font-family:'JetBrains Mono',monospace;line-height:1;}
+  .stat-lbl{font-size:0.78rem;color:var(--text2);margin-top:4px;text-transform:uppercase;letter-spacing:0.05em;}
+  .stat-java .stat-val{color:var(--java);}
+  .stat-dsa .stat-val{color:var(--dsa);}
+  .stat-selenium .stat-val{color:var(--selenium);}
+  .stat-api .stat-val{color:var(--api);}
+  .stat-cicd .stat-val{color:var(--cicd);}
+  .stat-sf .stat-val{color:var(--sf);}
+  .main{display:grid;grid-template-columns:215px 1fr;min-height:calc(100vh - 220px);}
+  .sidebar{border-right:1px solid var(--border);padding:1.25rem 0.75rem;position:sticky;top:120px;height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--bg4) transparent;}
+  .sidebar-week{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--text3);font-family:'JetBrains Mono',monospace;padding:0 8px;margin:0 0 6px;}
+  .sidebar-section{margin-bottom:1.25rem;}
+  .day-btn{display:flex;align-items:center;gap:7px;width:100%;padding:8px 10px;border-radius:var(--radius);border:none;background:none;cursor:pointer;text-align:left;transition:background 0.15s;color:var(--text2);font-family:'Syne',sans-serif;font-size:0.86rem;}
+  .day-btn:hover{background:var(--bg3);color:var(--text);}
+  .day-btn.active{background:var(--bg3);color:var(--text);border:1px solid var(--border2);}
+  .day-btn.all-done{color:var(--done);}
+  .day-num{font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--text3);min-width:24px;}
+  .day-btn.active .day-num{color:var(--java);}
+  .day-btn.all-done .day-num{color:var(--done);}
+  .day-focus-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;margin-left:auto;}
+  .day-mini-progress{width:26px;height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;margin-left:auto;}
+  .day-mini-fill{height:100%;border-radius:2px;background:var(--done);transition:width 0.3s;}
+  .content{padding:2rem 2.5rem;}
+  .day-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem;flex-wrap:wrap;gap:0.75rem;}
+  .day-title{font-size:1.65rem;font-weight:800;letter-spacing:-0.02em;}
+  .day-subtitle{font-size:0.9rem;color:var(--text2);font-family:'JetBrains Mono',monospace;margin-top:4px;}
+  .day-badge{font-size:0.78rem;font-weight:700;padding:6px 14px;border-radius:20px;letter-spacing:0.05em;text-transform:uppercase;flex-shrink:0;}
+  .badge-java{background:var(--java-bg);color:var(--java);border:1px solid rgba(168,153,255,0.4);}
+  .badge-dsa{background:var(--dsa-bg);color:var(--dsa);border:1px solid rgba(255,158,128,0.4);}
+  .badge-selenium{background:var(--selenium-bg);color:var(--selenium);border:1px solid rgba(82,232,168,0.4);}
+  .badge-api{background:var(--api-bg);color:var(--api);border:1px solid rgba(114,204,255,0.4);}
+  .badge-cicd{background:var(--cicd-bg);color:var(--cicd);border:1px solid rgba(255,228,122,0.4);}
+  .badge-sf{background:var(--sf-bg);color:var(--sf);border:1px solid rgba(255,143,203,0.4);}
+  .badge-mixed{background:var(--mixed-bg);color:var(--mixed);border:1px solid rgba(192,192,216,0.4);}
+  .day-progress-wrap{margin-bottom:1.5rem;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:14px 18px;display:flex;align-items:center;gap:16px;}
+  .dp-info{flex:1;}
+  .dp-label{font-size:0.84rem;color:var(--text2);font-family:'JetBrains Mono',monospace;}
+  .dp-bar{height:6px;background:var(--bg4);border-radius:3px;margin-top:6px;overflow:hidden;}
+  .dp-fill{height:100%;border-radius:3px;background:var(--done);transition:width 0.4s ease;}
+  .dp-pct{font-size:1.3rem;font-weight:800;font-family:'JetBrains Mono',monospace;color:var(--done);min-width:50px;text-align:right;}
+  .btn-complete-all{font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--text2);background:var(--bg3);border:1px solid var(--border2);border-radius:var(--radius);padding:8px 14px;cursor:pointer;transition:all 0.2s;white-space:nowrap;}
+  .btn-complete-all:hover{color:var(--done);border-color:rgba(82,232,168,0.5);}
+  .slots{display:flex;flex-direction:column;gap:7px;margin-bottom:1.5rem;}
+  .slot-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:grid;grid-template-columns:86px 12px 1fr auto;align-items:start;gap:12px;transition:all 0.2s;cursor:pointer;user-select:none;}
+  .slot-card:hover{border-color:var(--border2);background:var(--bg3);}
+  .slot-card.done{opacity:0.55;background:var(--done-bg);border-color:rgba(82,232,168,0.2);}
+  .slot-card.done:hover{opacity:0.75;}
+  .slot-card.is-break{cursor:default;opacity:0.45;}
+  .slot-card.is-break:hover{border-color:var(--border);background:var(--bg2);}
+  .slot-card.is-morning{background:rgba(168,153,255,0.07);border-color:rgba(168,153,255,0.28);cursor:default;}
+  .slot-card.is-morning:hover{background:rgba(168,153,255,0.07);border-color:rgba(168,153,255,0.28);}
+  .slot-card.is-morning .slot-topic{color:#ccc4ff;font-size:0.93rem;font-weight:500;}
+  .slot-time{font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--text2);padding-top:2px;line-height:1.5;}
+  .slot-dot{width:10px;height:10px;border-radius:50%;margin-top:5px;flex-shrink:0;}
+  .dot-java{background:var(--java);}
+  .dot-dsa{background:var(--dsa);}
+  .dot-selenium{background:var(--selenium);}
+  .dot-api{background:var(--api);}
+  .dot-cicd{background:var(--cicd);}
+  .dot-sf{background:var(--sf);}
+  .dot-break{background:var(--text3);}
+  .dot-personal{background:#a8e06a;}
+  .dot-morning{background:rgba(168,153,255,0.6);}
+  .dot-mixed{background:var(--mixed);}
+  .slot-topic{font-size:1rem;font-weight:600;color:var(--text);line-height:1.45;}
+  .slot-card.done .slot-topic{text-decoration:line-through;color:var(--text3);}
+  .slot-desc{font-size:0.87rem;color:var(--text2);margin-top:4px;line-height:1.55;}
+  .slot-link{display:inline-flex;align-items:center;gap:4px;font-size:0.78rem;color:var(--api);text-decoration:none;margin-top:6px;font-family:'JetBrains Mono',monospace;transition:color 0.15s;}
+  .slot-link:hover{color:#aadeff;}
+  .check-btn{width:26px;height:26px;border-radius:7px;border:2px solid var(--border2);background:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.2s;margin-top:1px;}
+  .check-btn:hover{border-color:var(--done);background:var(--done-bg);}
+  .check-btn.checked{background:var(--done);border-color:var(--done);}
+  .check-btn.checked svg{stroke:#0f0f17;}
+  .check-btn svg{stroke:var(--text3);transition:stroke 0.2s;}
+  .resources-section{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;}
+  .res-heading{font-size:0.78rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-bottom:12px;}
+  .res-item{font-size:0.9rem;color:var(--text2);padding:7px 0;border-bottom:1px solid var(--border);display:flex;gap:10px;line-height:1.55;}
+  .res-item:last-child{border-bottom:none;}
+  .celebration{display:none;text-align:center;padding:1.5rem;background:var(--done-bg);border:1px solid rgba(82,232,168,0.3);border-radius:var(--radius-lg);margin-bottom:1.5rem;}
+  .celebration.show{display:block;animation:fadeIn 0.4s ease;}
+  .celebration h2{font-size:1.2rem;font-weight:800;color:var(--done);margin-bottom:6px;}
+  .celebration p{font-size:0.92rem;color:var(--text2);}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-6px);}to{opacity:1;transform:translateY(0);}}
+  ::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:2px;}
+  @media(max-width:768px){
+    .main{grid-template-columns:1fr;}
+    .sidebar{position:static;height:auto;border-right:none;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:3px;padding:0.75rem;}
+    .sidebar-section{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:0;}
+    .sidebar-week{display:none;}
+    .day-btn{width:auto;padding:6px 10px;font-size:0.82rem;}
+    .day-mini-progress{display:none;}
+    .header,.content,.stats,.legend{padding-left:1rem;padding-right:1rem;}
+    .slot-card{grid-template-columns:72px 10px 1fr auto;gap:8px;}
+    .slot-time{font-size:0.74rem;}
+  }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <h1>Yash <span>//</span> SDET Prep</h1>
+    <p>16 days · 9:30 AM start · service-based interview ready</p>
+  </div>
+  <div class="header-right">
+    <div class="overall-progress">
+      <div class="track-bar-wrap">
+        <div style="font-size:0.78rem;color:var(--text2);font-family:'JetBrains Mono',monospace">overall</div>
+        <div class="track-bar"><div class="track-bar-fill" id="overall-bar" style="width:0%"></div></div>
+      </div>
+      <div class="pct" id="overall-pct">0%</div>
+    </div>
+    <button class="btn-reset" onclick="confirmReset()">↺ reset all</button>
+  </div>
+</header>
+
+<div class="legend">
+  <div class="leg"><div class="leg-dot" style="background:rgba(124,106,245,0.5)"></div>Morning window</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--java)"></div>Java+OOP</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--dsa)"></div>DSA</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--selenium)"></div>Selenium</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--api)"></div>REST Assured</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--cicd)"></div>CI/CD</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--sf)"></div>Salesforce</div>
+  <div class="leg"><div class="leg-dot" style="background:#a8e06a"></div>Gym</div>
+  <div class="leg"><div class="leg-dot" style="background:var(--text3)"></div>Break/Meals</div>
+</div>
+
+<div class="stats">
+  <div class="stat stat-java"><div class="stat-val" id="stat-java">0/2</div><div class="stat-lbl">Java Days</div></div>
+  <div class="stat stat-dsa"><div class="stat-val" id="stat-dsa">0/4</div><div class="stat-lbl">DSA Days</div></div>
+  <div class="stat stat-selenium"><div class="stat-val" id="stat-selenium">0/3</div><div class="stat-lbl">Selenium Days</div></div>
+  <div class="stat stat-api"><div class="stat-val" id="stat-api">0/2</div><div class="stat-lbl">API Days</div></div>
+  <div class="stat stat-cicd"><div class="stat-val" id="stat-cicd">0/1</div><div class="stat-lbl">CI/CD Days</div></div>
+  <div class="stat stat-sf"><div class="stat-val" id="stat-sf">0/1</div><div class="stat-lbl">Salesforce Days</div></div>
+</div>
+
+<div class="main">
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-week">Week 1</div>
+      <button class="day-btn active" onclick="showDay(0)" id="daysidebar-0"><span class="day-num">01</span>Java Core<div class="day-mini-progress"><div class="day-mini-fill" id="mini-0" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--java)"></div></button>
+      <button class="day-btn" onclick="showDay(1)" id="daysidebar-1"><span class="day-num">02</span>Java + DSA<div class="day-mini-progress"><div class="day-mini-fill" id="mini-1" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--java)"></div></button>
+      <button class="day-btn" onclick="showDay(2)" id="daysidebar-2"><span class="day-num">03</span>LL & Stacks<div class="day-mini-progress"><div class="day-mini-fill" id="mini-2" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--dsa)"></div></button>
+      <button class="day-btn" onclick="showDay(3)" id="daysidebar-3"><span class="day-num">04</span>Trees<div class="day-mini-progress"><div class="day-mini-fill" id="mini-3" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--dsa)"></div></button>
+      <button class="day-btn" onclick="showDay(4)" id="daysidebar-4"><span class="day-num">05</span>Hashmap & Sort<div class="day-mini-progress"><div class="day-mini-fill" id="mini-4" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--dsa)"></div></button>
+      <button class="day-btn" onclick="showDay(5)" id="daysidebar-5"><span class="day-num">06</span>Selenium Core<div class="day-mini-progress"><div class="day-mini-fill" id="mini-5" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--selenium)"></div></button>
+      <button class="day-btn" onclick="showDay(6)" id="daysidebar-6"><span class="day-num">07</span>Selenium Fwk<div class="day-mini-progress"><div class="day-mini-fill" id="mini-6" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--selenium)"></div></button>
+      <button class="day-btn" onclick="showDay(7)" id="daysidebar-7"><span class="day-num">08</span>REST Assured<div class="day-mini-progress"><div class="day-mini-fill" id="mini-7" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--api)"></div></button>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-week">Week 2</div>
+      <button class="day-btn" onclick="showDay(8)" id="daysidebar-8"><span class="day-num">09</span>API Advanced<div class="day-mini-progress"><div class="day-mini-fill" id="mini-8" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--api)"></div></button>
+      <button class="day-btn" onclick="showDay(9)" id="daysidebar-9"><span class="day-num">10</span>CI/CD<div class="day-mini-progress"><div class="day-mini-fill" id="mini-9" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--cicd)"></div></button>
+      <button class="day-btn" onclick="showDay(10)" id="daysidebar-10"><span class="day-num">11</span>Salesforce<div class="day-mini-progress"><div class="day-mini-fill" id="mini-10" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--sf)"></div></button>
+      <button class="day-btn" onclick="showDay(11)" id="daysidebar-11"><span class="day-num">12</span>Integration<div class="day-mini-progress"><div class="day-mini-fill" id="mini-11" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--selenium)"></div></button>
+      <button class="day-btn" onclick="showDay(12)" id="daysidebar-12"><span class="day-num">13</span>DSA Mock<div class="day-mini-progress"><div class="day-mini-fill" id="mini-12" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--dsa)"></div></button>
+      <button class="day-btn" onclick="showDay(13)" id="daysidebar-13"><span class="day-num">14</span>Interview Sim<div class="day-mini-progress"><div class="day-mini-fill" id="mini-13" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--mixed)"></div></button>
+      <button class="day-btn" onclick="showDay(14)" id="daysidebar-14"><span class="day-num">15</span>Final Revision<div class="day-mini-progress"><div class="day-mini-fill" id="mini-14" style="width:0%"></div></div><div class="day-focus-dot" style="background:var(--mixed)"></div></button>
+      <button class="day-btn" onclick="showDay(15)" id="daysidebar-15"><span class="day-num">16</span>Apply + Launch<div class="day-mini-progress"><div class="day-mini-fill" id="mini-15" style="width:0%"></div></div><div class="day-focus-dot" style="background:#a8e06a"></div></button>
+    </div>
+  </nav>
+  <main class="content" id="content"></main>
+</div>
+
+<script>
+const DAYS=[
+{title:"Day 1 — Java Core Foundations",subtitle:"OOP · syntax · data types · control flow",focus:"java",badge:"badge-java",focusLabel:"Java + OOP",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window: freshen up, make tea/coffee, no screens yet",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min — eat properly, sit down",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Ease into the day",desc:"Open laptop, browse today's topics, open IntelliJ, set up JDK if needed",isMorning:true},
+{time:"9:30 AM",dot:"java",topic:"Java Basics — Setup & Syntax",desc:"JDK + IntelliJ setup, Hello World, variables, data types, operators, type casting. Write every example.",link:"https://www.youtube.com/watch?v=eIrMbAQSU34",linkLabel:"▶ Java Full Course – Telusko (Ch 1–4)"},
+{time:"11:15 AM",dot:"break",topic:"Break + stretch",desc:"15 min — get up from the desk",isBreak:true},
+{time:"11:30 AM",dot:"java",topic:"Control Flow + Methods",desc:"if/else, switch, all loop types, method overloading, recursion basics. Write 8–10 small programs yourself.",link:"https://www.youtube.com/watch?v=eIrMbAQSU34",linkLabel:"▶ Continue Telusko Ch 5–8"},
+{time:"1:15 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:15 PM",dot:"java",topic:"OOP — Classes, Objects, Constructors",desc:"Encapsulation, this keyword, constructor chaining, static vs instance. Build a BankAccount class from scratch.",link:"https://www.youtube.com/watch?v=BSVKUk58K6U",linkLabel:"▶ Java OOP – Kudvenkat playlist"},
+{time:"3:45 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"4:05 PM",dot:"java",topic:"Inheritance & Polymorphism",desc:"extends, super, method overriding, abstract classes, interfaces. Model a Vehicle → Car/Bike hierarchy.",link:"https://www.youtube.com/watch?v=BSVKUk58K6U",linkLabel:"▶ Continue Kudvenkat OOP"},
+{time:"5:30 PM",dot:"break",topic:"Evening break",desc:"30 min",isBreak:true},
+{time:"6:00 PM",dot:"java",topic:"Exception Handling + Collections intro",desc:"try/catch/finally, custom exceptions, ArrayList, HashMap — when to use which.",link:"https://www.youtube.com/watch?v=1XAfapkBQjk",linkLabel:"▶ Java Collections – Amigoscode"},
+{time:"7:15 PM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"java",topic:"LeetCode Easy — 3 problems in Java",desc:"Two Sum, Reverse String, FizzBuzz. Goal: get Java syntax into muscle memory.",link:"https://leetcode.com/problemset/?difficulty=EASY",linkLabel:"↗ LeetCode Easy"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + write 10-bullet day summary",desc:"30 min — this review habit is crucial",isBreak:true},
+],resources:["📺 Telusko Java Full Course — youtube.com/watch?v=eIrMbAQSU34","📺 Kudvenkat Java OOP playlist","📚 W3Schools Java — quick syntax reference","💻 Set up LeetCode with Java template before 9:30"]},
+
+{title:"Day 2 — Java Advanced + DSA Intro",subtitle:"Collections · Generics · Streams · Arrays · Big O",focus:"java",badge:"badge-java",focusLabel:"Java + DSA",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window: freshen up, tea/coffee",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Review Day 1 bullet summary",desc:"Re-read yesterday's 10 points. Warm up mind before 9:30.",isMorning:true},
+{time:"9:30 AM",dot:"java",topic:"Collections Deep Dive",desc:"List, Set, Map, Queue — when to use which. Iterator, forEach, lambda expressions. Write comparison programs.",link:"https://www.youtube.com/watch?v=1XAfapkBQjk",linkLabel:"▶ Collections – Amigoscode"},
+{time:"11:15 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:30 AM",dot:"java",topic:"Generics, Streams & Lambdas",desc:"Generic classes, bounded wildcards, stream().filter().map().collect(). Very frequent in SDET interviews.",link:"https://www.youtube.com/watch?v=t1-YZ6bF-g0",linkLabel:"▶ Java 8 Streams – WilliamFiset"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"dsa",topic:"DSA — Arrays + Big O Notation",desc:"Time/space complexity: O(n), O(log n), O(n²). Array traversal, insertion, deletion, two-pointer technique.",link:"https://www.youtube.com/watch?v=BBpAmxU_NQo",linkLabel:"▶ DSA in Java – Kunal Kushwaha"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"dsa",topic:"Strings in Java",desc:"String vs StringBuilder, common methods, palindrome, anagram, reverse words. Solve 5 string problems.",link:"https://leetcode.com/tag/string/",linkLabel:"↗ LeetCode String problems"},
+{time:"5:15 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:35 PM",dot:"dsa",topic:"LeetCode Sprint — Arrays & Strings",desc:"Valid Palindrome, Valid Anagram, Best Time to Buy/Sell Stock, Contains Duplicate.",link:"https://neetcode.io/roadmap",linkLabel:"↗ Neetcode Roadmap — Arrays section"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"java",topic:"Multithreading basics",desc:"Thread, Runnable, synchronized keyword. Know concept + write simple example — asked in service-based rounds.",link:"https://www.youtube.com/watch?v=r_MbozD32eo",linkLabel:"▶ Java Multithreading – Telusko"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + write day summary",desc:"30 min",isBreak:true},
+],resources:["📺 Kunal Kushwaha DSA Java Playlist — best for service-based companies","↗ Neetcode.io Roadmap","📝 Know your Big O table cold before Day 3"]},
+
+{title:"Day 3 — DSA: Linked Lists & Stacks",subtitle:"Core data structures — heavy interview frequency",focus:"dsa",badge:"badge-dsa",focusLabel:"DSA",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Review Day 2 notes",desc:"Re-read summary, revisit Big O table",isMorning:true},
+{time:"9:30 AM",dot:"dsa",topic:"LinkedList — Theory + Implementation",desc:"Singly & doubly LL. Node class, insert head/tail/position, delete, reverse — implement completely from scratch.",link:"https://www.youtube.com/watch?v=oAja8-Ulk6o",linkLabel:"▶ Linked Lists – Kunal Kushwaha"},
+{time:"11:15 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:30 AM",dot:"dsa",topic:"LinkedList — LeetCode problems",desc:"Reverse LL, Middle of LL, Merge Two Sorted Lists, Detect Cycle (Floyd's algorithm).",link:"https://leetcode.com/tag/linked-list/",linkLabel:"↗ LeetCode LinkedList tag"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"dsa",topic:"Stack & Queue — Theory + Code",desc:"Stack with Array & LinkedList, Queue with LinkedList, Deque. BFS/DFS use cases in automation.",link:"https://www.youtube.com/watch?v=GYptUgnIM_I",linkLabel:"▶ Stack & Queue – Kunal Kushwaha"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"dsa",topic:"Stack/Queue — LeetCode problems",desc:"Valid Parentheses, Min Stack, Implement Queue using Stacks, Daily Temperatures.",link:"https://neetcode.io/roadmap",linkLabel:"↗ Neetcode Stack section"},
+{time:"5:15 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:35 PM",dot:"java",topic:"Java interview Q&A sprint",desc:"Top 20 Java Q&A: final/finally/finalize, JVM vs JDK, heap vs stack, pass by value vs reference.",link:"https://www.interviewbit.com/java-interview-questions/",linkLabel:"↗ InterviewBit Java Q&A"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"dsa",topic:"Solve 5 problems timed",desc:"From today's topics. Target: each under 30 min. Note brute vs optimal.",link:"https://leetcode.com/",linkLabel:"↗ LeetCode"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["📺 Kunal Kushwaha full DSA playlist","↗ Neetcode.io — watch solutions for unsolved problems","📚 Cracking the Coding Interview — Ch 2 (LL), Ch 3 (Stacks/Queues)"]},
+
+{title:"Day 4 — DSA: Trees & Recursion",subtitle:"Binary trees · BST · recursion patterns",focus:"dsa",badge:"badge-dsa",focusLabel:"DSA",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Review LL + Stack patterns",desc:"Walk through Day 3 templates in your head before switching to trees",isMorning:true},
+{time:"9:30 AM",dot:"dsa",topic:"Recursion Deep Dive",desc:"Base case, recursive call, call stack. Fibonacci, factorial, power. Trace every call on paper.",link:"https://www.youtube.com/watch?v=M2uO2nMT0Bk",linkLabel:"▶ Recursion – Kunal Kushwaha"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"dsa",topic:"Binary Trees — BFS & DFS",desc:"Tree node class, inorder/preorder/postorder (DFS), level order traversal (BFS via Queue).",link:"https://www.youtube.com/watch?v=4s1Tcvm00pA",linkLabel:"▶ Binary Trees – Kunal Kushwaha"},
+{time:"12:45 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"1:45 PM",dot:"dsa",topic:"BST — Search, Insert, Delete",desc:"BST properties, search path, insert logic. Key: inorder gives sorted output.",link:"https://leetcode.com/tag/binary-search-tree/",linkLabel:"↗ LeetCode BST problems"},
+{time:"3:15 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:35 PM",dot:"dsa",topic:"Tree LeetCode problems",desc:"Max Depth of BT, Invert BT, Same Tree, Lowest Common Ancestor, Path Sum.",link:"https://neetcode.io/roadmap",linkLabel:"↗ Neetcode Trees section"},
+{time:"5:15 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:35 PM",dot:"dsa",topic:"Binary Search algorithm",desc:"Classic binary search, search in rotated sorted array, find min in rotated array.",link:"https://leetcode.com/tag/binary-search/",linkLabel:"↗ LeetCode Binary Search"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"dsa",topic:"Neetcode solution review",desc:"Watch explanations for problems you couldn't solve. Study the DFS and BFS templates.",link:"https://www.youtube.com/@NeetCode",linkLabel:"▶ Neetcode YouTube"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["📺 Kunal Kushwaha Tree playlist","↗ Neetcode.io Trees section","📝 Memorize: DFS recursion template + BFS queue template — use for every tree problem"]},
+
+{title:"Day 5 — DSA: Hashmaps, Sorting & Sliding Window",subtitle:"Highest ROI patterns for service-based interviews",focus:"dsa",badge:"badge-dsa",focusLabel:"DSA",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"5-min mental recap: Trees + Binary Search",desc:"Walk through DFS and BFS templates before starting",isMorning:true},
+{time:"9:30 AM",dot:"dsa",topic:"HashMap / HashSet patterns",desc:"Frequency maps, two-sum with map, group by key. Most common pattern in service-based companies.",link:"https://neetcode.io/roadmap",linkLabel:"↗ Neetcode Arrays & Hashing"},
+{time:"11:15 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:30 AM",dot:"dsa",topic:"Sorting Algorithms",desc:"Understand Bubble/Selection/Insertion, implement Merge Sort + Quick Sort. Know all time complexities.",link:"https://www.youtube.com/watch?v=HGk_ypEuS24",linkLabel:"▶ Sorting – Kunal Kushwaha"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"dsa",topic:"Sliding Window + Two Pointer",desc:"Fixed & variable window. Max sum subarray of size k, longest substring without repeating chars.",link:"https://neetcode.io/roadmap",linkLabel:"↗ Neetcode Sliding Window"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"dsa",topic:"LeetCode Sprint — Top patterns",desc:"Group Anagrams, Top K Frequent, Longest Consecutive Sequence, 3Sum.",link:"https://leetcode.com/studyplan/top-interview-150/",linkLabel:"↗ LeetCode Top Interview 150"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"java",topic:"Design Patterns for SDET",desc:"Singleton (WebDriver), Builder (Page Objects), Factory (browser factory). You already use these — formalize.",link:"https://www.youtube.com/watch?v=NU_1StN5Tkk",linkLabel:"▶ Design Patterns – Telusko"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"dsa",topic:"Timed mock — 2 Medium problems, 45 min",desc:"No hints. Solve in clean IDE. Review after with Neetcode.",link:"https://leetcode.com/",linkLabel:"↗ LeetCode"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["↗ Neetcode.io — complete Arrays, Hashing, Sliding Window","📺 Abdul Bari Algorithms — intuition","📝 Cheat sheet: HashMap O(1) · merge sort O(n log n) · binary search O(log n)"]},
+
+{title:"Day 6 — Selenium WebDriver Core",subtitle:"Selenium 4 · locators · waits · POM",focus:"selenium",badge:"badge-selenium",focusLabel:"Selenium",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Set up new Maven Selenium 4 project",desc:"IntelliJ → New Maven project → add Selenium 4 dependency before 9:30",isMorning:true},
+{time:"9:30 AM",dot:"selenium",topic:"Selenium 4 — What's New",desc:"Relative Locators, CDP, BiDi API, Selenium Manager. You know v3 — focus on the v4 differences.",link:"https://www.selenium.dev/documentation/",linkLabel:"↗ Official Selenium 4 Docs"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"selenium",topic:"Locators Mastery",desc:"XPath axes (parent/child/sibling/following), CSS selectors. Write 20 locators on saucedemo.com.",link:"https://www.saucedemo.com/",linkLabel:"↗ Practice on saucedemo.com"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"selenium",topic:"Waits — Implicit, Explicit, Fluent",desc:"Why implicit is unreliable, how FluentWait polls with custom intervals, ExpectedConditions library.",link:"https://www.youtube.com/watch?v=g3lzB6GJNak",linkLabel:"▶ Selenium Waits – SDET-QA"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"selenium",topic:"Page Object Model (POM)",desc:"PageFactory, @FindBy, BasePage class, separation of locators from actions. Build login + home for saucedemo.",link:"https://www.youtube.com/watch?v=NfkNFcjXuMA",linkLabel:"▶ POM Design – ExecuteAutomation"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"selenium",topic:"TestNG — Annotations & Groups",desc:"@Test, @BeforeMethod, @AfterClass, @DataProvider, groups, parallel in testng.xml. Build a small test suite.",link:"https://testng.org/doc/",linkLabel:"↗ TestNG Official Docs"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"selenium",topic:"Advanced actions — JS, Frames, Windows",desc:"JavascriptExecutor, handling iframes, multiple windows, screenshots on failure, file upload.",link:"https://www.youtube.com/playlist?list=PLOAuB8dR7SCjXCBC4i_CTQNS0ZVYQ7OEW",linkLabel:"▶ Selenium Advanced – Rahul Shetty"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["📺 Rahul Shetty Academy Selenium playlist","📺 SDET-QA YouTube — practical examples","💻 saucedemo.com + automationexercise.com"]},
+
+{title:"Day 7 — Selenium Framework Deep Dive",subtitle:"Maven · Data-Driven · Extent Reports · Parallel",focus:"selenium",badge:"badge-selenium",focusLabel:"Selenium",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Run Day 6 tests — fix any failures",desc:"Warm up by running the POM framework you built yesterday",isMorning:true},
+{time:"9:30 AM",dot:"selenium",topic:"Maven Project Structure",desc:"pom.xml dependencies, proper src/test/java layout, config.properties, resources. Clean project structure.",link:"https://mvnrepository.com/artifact/org.seleniumhq.selenium/selenium-java",linkLabel:"↗ Maven Central — Selenium dependency"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"selenium",topic:"Data-Driven Testing with Excel/JSON",desc:"Apache POI for Excel, Jackson for JSON, @DataProvider integration. Parameterize login tests with 3 datasets.",link:"https://www.youtube.com/watch?v=4tYCbZCa9b0",linkLabel:"▶ Data-Driven – Automation Step by Step"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"selenium",topic:"Extent Reports + Log4j2",desc:"ExtentSparkReporter, test status, screenshots on failure. Log4j2 config. Integrate into your framework.",link:"https://www.extentreports.com/docs/versions/5/java/index.html",linkLabel:"↗ ExtentReports v5 Docs"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"selenium",topic:"Cross-Browser + Parallel execution",desc:"WebDriverManager, browser factory pattern, parallel execution in testng.xml.",link:"https://github.com/bonigarcia/webdrivermanager",linkLabel:"↗ WebDriverManager on GitHub"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"selenium",topic:"Selenium interview Q&A sprint",desc:"Top 50 Q&A: StaleElementException, dynamic XPath, shadow DOM, headless, FluentWait vs ExplicitWait.",link:"https://www.interviewbit.com/selenium-interview-questions/",linkLabel:"↗ InterviewBit Selenium Q&A"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"selenium",topic:"Build + push full framework to GitHub",desc:"End-to-end: login → navigate → assert → parallel → report. Push with README.",link:"https://github.com/",linkLabel:"↗ Push to GitHub"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["📺 Automation Step by Step – Raghav Pal","↗ github.com/amuthansakthivel/SeleniumFramework — reference","📝 Stack = POM + TestNG + Maven + ExtentReports + Log4j2 + WebDriverManager"]},
+
+{title:"Day 8 — REST Assured & API Testing Core",subtitle:"HTTP fundamentals · Postman advanced · REST Assured",focus:"api",badge:"badge-api",focusLabel:"REST Assured/API",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Set up REST Assured Maven project",desc:"New Maven project: add REST Assured + TestNG + Jackson before 9:30",isMorning:true},
+{time:"9:30 AM",dot:"api",topic:"HTTP fundamentals + REST principles",desc:"HTTP methods, status codes, headers, request/response body, REST vs SOAP, stateless architecture.",link:"https://www.youtube.com/watch?v=iYM2zFP3Zn0",linkLabel:"▶ HTTP & REST – TechWorld with Nana"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"api",topic:"Postman — Advanced features",desc:"Pre-request scripts, pm.expect() test scripts, environment variables, chaining requests, Newman CLI.",link:"https://learning.postman.com/docs/",linkLabel:"↗ Postman Learning Center"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"api",topic:"REST Assured — GET requests",desc:"given().when().then() syntax, RequestSpec, response validation, JSON path extraction. Test on Reqres.in.",link:"https://www.youtube.com/watch?v=2tBLJ5P5hBQ",linkLabel:"▶ REST Assured – Omprakash Chavan"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"api",topic:"REST Assured — POST/PUT/DELETE + Auth",desc:"Request body as JSON/POJO, Basic Auth, Bearer token headers. Complete CRUD on Reqres.in.",link:"https://reqres.in/",linkLabel:"↗ Reqres.in — free practice API"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"api",topic:"POJO deserialization + JSON Schema validation",desc:"Jackson ObjectMapper, POJO classes for request/response, JSON Schema validation in REST Assured.",link:"https://www.youtube.com/watch?v=2tBLJ5P5hBQ",linkLabel:"▶ Continue Omprakash series"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"api",topic:"API framework structure",desc:"Separate APIClient, APIResponse, config classes. Mirror your Selenium framework patterns.",link:"https://github.com/rest-assured/rest-assured",linkLabel:"↗ REST Assured GitHub"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["📺 Omprakash Chavan REST Assured series","📺 Rahul Shetty REST Assured playlist","↗ restful-booker.herokuapp.com — full CRUD practice","↗ reqres.in — quick practice"]},
+
+{title:"Day 9 — REST Assured Advanced + API Interview Prep",subtitle:"Framework integration · WireMock · contract testing",focus:"api",badge:"badge-api",focusLabel:"REST Assured/API",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Run REST Assured tests from Day 8",desc:"Fix any failures. Warm up on the framework.",isMorning:true},
+{time:"9:30 AM",dot:"api",topic:"REST Assured + TestNG integration",desc:"API tests as @Test, @DataProvider for parameterized tests, reusable RequestSpec and ResponseSpec.",link:"https://github.com/rest-assured/rest-assured/wiki",linkLabel:"↗ REST Assured Wiki"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"api",topic:"Response time assertions + SLA testing",desc:"time().lessThan(), SLA thresholds. Connects to your JMeter background.",link:"https://www.youtube.com/watch?v=2tBLJ5P5hBQ",linkLabel:"▶ REST Assured series continued"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"api",topic:"WireMock — API Mocking",desc:"Stub mappings, request/response matching, stateful stubs. Used in CI to mock external services.",link:"https://wiremock.org/docs/getting-started/",linkLabel:"↗ WireMock Docs"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"api",topic:"Contract Testing concepts (Pact)",desc:"Consumer/provider contracts, why it matters in microservices. Concept + write basic test.",link:"https://docs.pact.io/",linkLabel:"↗ Pact Contract Testing Docs"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"api",topic:"API interview Q&A sprint",desc:"Top 30: idempotency, REST vs SOAP, auth types (OAuth2/JWT/API key), status codes, test strategy.",link:"https://www.guru99.com/api-testing-interview-questions.html",linkLabel:"↗ API Testing Interview Q&A"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"api",topic:"Build full suite for Restful-Booker",desc:"CRUD: Create → Get → Update → Delete → Verify token auth. Commit to GitHub.",link:"https://restful-booker.herokuapp.com/",linkLabel:"↗ Restful-Booker API"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["↗ restful-booker.herokuapp.com — build complete suite here","📺 SDET-QA API testing playlist","📝 Know cold: 200/201/204/400/401/403/404/500 — what each means and when"]},
+
+{title:"Day 10 — CI/CD: Jenkins, Azure DevOps & Docker",subtitle:"Pipelines · Git advanced · Docker basics",focus:"cicd",badge:"badge-cicd",focusLabel:"CI/CD",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Commit and push any pending code",desc:"Git warm-up: push Day 8–9 work if not done",isMorning:true},
+{time:"9:30 AM",dot:"cicd",topic:"Git advanced — branching strategy",desc:"Feature branches, rebasing vs merging, cherry-pick, conventional commits, PR workflow.",link:"https://learngitbranching.js.org/",linkLabel:"↗ Learn Git Branching — interactive"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"cicd",topic:"Jenkins — Freestyle + Declarative Pipeline",desc:"Install Jenkins locally, Freestyle Maven job, then write a Declarative Jenkinsfile with stages.",link:"https://www.youtube.com/watch?v=FX322RVNGj4",linkLabel:"▶ Jenkins Pipeline – TechWorld with Nana"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"cicd",topic:"Jenkinsfile — full test pipeline",desc:"Stages: Checkout → Build → Test → Report → Archive. Integrate Selenium + TestNG.",link:"https://www.jenkins.io/doc/book/pipeline/",linkLabel:"↗ Jenkins Pipeline Docs"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"cicd",topic:"Azure DevOps — YAML Pipelines",desc:"YAML syntax, stages/jobs/steps, triggers, test result publishing. You use this daily — go interview depth.",link:"https://docs.microsoft.com/en-us/azure/devops/pipelines/",linkLabel:"↗ Azure DevOps Pipelines Docs"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"cicd",topic:"Docker basics for SDET",desc:"Containers vs VMs, Dockerfile, docker build/run, Selenium Grid in Docker, docker-compose.",link:"https://www.youtube.com/watch?v=3c-iBn73dDE",linkLabel:"▶ Docker Tutorial – TechWorld with Nana"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"cicd",topic:"CI/CD interview Q&A sprint",desc:"CI vs CD vs CD, flaky tests in pipeline, blue-green deployment, rollback strategy, shift-left.",link:"https://www.interviewbit.com/devops-interview-questions/",linkLabel:"↗ DevOps Interview Q&A"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["📺 TechWorld with Nana — Jenkins + Docker","↗ learngitbranching.js.org","📝 You already use Jenkins + Azure DevOps daily — articulate your experience clearly"]},
+
+{title:"Day 11 — Salesforce Admin & QA Interview Prep",subtitle:"Data model · security · automation tools · QA scenarios",focus:"sf",badge:"badge-sf",focusLabel:"Salesforce Admin",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Open Trailhead + write 2 Salesforce STAR stories",desc:"Think of real examples from Autodesk CPQ and MongoDB",isMorning:true},
+{time:"9:30 AM",dot:"sf",topic:"Salesforce data model & relationships",desc:"Objects, fields, lookup vs master-detail, junction objects, SOQL basics.",link:"https://trailhead.salesforce.com/content/learn/modules/data_modeling",linkLabel:"↗ Trailhead — Data Modeling"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"sf",topic:"Automation — Flow, Process Builder, Workflow",desc:"When to use each, flow types, testing strategy for each. You know these — prepare to explain them.",link:"https://trailhead.salesforce.com/content/learn/modules/flow_basics",linkLabel:"↗ Trailhead — Flow Basics"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"sf",topic:"Security model — Profiles, Permissions, Sharing",desc:"OWD, sharing rules, role hierarchy, field-level security. This is heavy in admin interviews.",link:"https://trailhead.salesforce.com/content/learn/modules/data_security",linkLabel:"↗ Trailhead — Data Security"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"sf",topic:"Sales Cloud · Service Cloud · CPQ",desc:"Lead-to-Cash process, case management, entitlements, CPQ quote lifecycle. Your real experience is the asset.",link:"https://trailhead.salesforce.com/content/learn/modules/service_basics",linkLabel:"↗ Trailhead — Service Cloud"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"sf",topic:"Salesforce QA interview scenarios",desc:"How do you test a Flow? Validate SOQL results? Handle sandbox vs prod data? Test CPQ calculation?",link:"https://www.guru99.com/salesforce-testing-interview-questions.html",linkLabel:"↗ Salesforce QA Interview Q&A"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"sf",topic:"Trailhead — earn 2 badges",desc:"SOQL Basics + Apex Basics (read-level only). Earn the badges.",link:"https://trailhead.salesforce.com/",linkLabel:"↗ Salesforce Trailhead"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["↗ Trailhead.salesforce.com","📺 Salesforce Hulk on YouTube","📝 CPQ + Service Cloud hands-on is rare — your STAR stories around it are gold"]},
+
+{title:"Day 12 — Integration: Hybrid Framework",subtitle:"Selenium + REST Assured + CI/CD + BDD",focus:"selenium",badge:"badge-selenium",focusLabel:"Integration",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Open both frameworks — plan the merge",desc:"Selenium project + REST Assured project — identify shared dependencies",isMorning:true},
+{time:"9:30 AM",dot:"selenium",topic:"Hybrid Framework architecture",desc:"Merge API layer (REST Assured) into Selenium Maven project. Shared config, utils, base classes.",link:"https://github.com/amuthansakthivel/SeleniumFramework",linkLabel:"↗ Reference framework on GitHub"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"api",topic:"API + UI hybrid test pattern",desc:"REST Assured creates test data via API → Selenium validates result via UI. Core SDET skill.",link:"https://www.youtube.com/watch?v=2tBLJ5P5hBQ",linkLabel:"▶ API + UI hybrid testing"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"cicd",topic:"Hybrid tests in Jenkins pipeline",desc:"Commit hybrid framework, trigger Jenkins build, view results, archive ExtentReports.",link:"https://www.jenkins.io/doc/book/pipeline/",linkLabel:"↗ Jenkins Pipeline Docs"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"selenium",topic:"Cucumber BDD basics",desc:"Feature files, @Given @When @Then, step definitions, hooks. Some service-based companies use BDD.",link:"https://www.youtube.com/watch?v=YyFgqPdLTBk",linkLabel:"▶ Cucumber – Automation Step by Step"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"java",topic:"SOLID principles for test code",desc:"Single Responsibility in Page Objects, Factory for drivers, DI in TestNG. Impresses in interviews.",link:"https://www.youtube.com/watch?v=rtmFCcjEgEw",linkLabel:"▶ SOLID Principles – WilliamFiset"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"selenium",topic:"Selenium Grid / Docker-Selenium",desc:"Parallel tests across nodes. Concept + run locally via docker-compose.",link:"https://www.selenium.dev/documentation/grid/",linkLabel:"↗ Selenium Grid Docs"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["📺 Automation Step by Step — Cucumber playlist","↗ github.com/SeleniumHQ/docker-selenium","📝 Your MongoDB story (QA from scratch, 90 days) IS your hybrid framework story — practise narrating it"]},
+
+{title:"Day 13 — DSA Revision + Mock Coding Interviews",subtitle:"Consolidate all patterns · simulate interview pressure",focus:"dsa",badge:"badge-dsa",focusLabel:"DSA Revision",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Walk through all DSA notes mentally",desc:"LL, Trees, HashMap, Sorting, Sliding Window — recap templates in your head",isMorning:true},
+{time:"9:30 AM",dot:"dsa",topic:"Revision — Arrays, Strings, HashMap",desc:"Re-solve 5 problems from Days 2–5 WITHOUT notes. Time each one.",link:"https://leetcode.com/",linkLabel:"↗ LeetCode"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"dsa",topic:"Revision — Trees, LinkedList, Stack/Queue",desc:"Re-solve key problems. Write clean, readable Java — interviewers judge code quality.",link:"https://neetcode.io/roadmap",linkLabel:"↗ Neetcode"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"dsa",topic:"Mock Interview #1 — 45-min timer, 2 problems",desc:"Strict timer. Solve two unseen Medium problems. No hints. Review after with Neetcode.",link:"https://leetcode.com/assessment/",linkLabel:"↗ LeetCode Assessments"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"dsa",topic:"Dynamic Programming intro",desc:"Memoization vs tabulation. Fibonacci DP, Climbing Stairs, House Robber. Basic DP for service-based rounds.",link:"https://neetcode.io/roadmap",linkLabel:"↗ Neetcode DP section"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"java",topic:"Java final sprint — interview Q&A",desc:"OOPS, equals() vs ==, immutable classes, String pool, Comparable vs Comparator, Java 8 stream operations.",link:"https://www.interviewbit.com/java-interview-questions/",linkLabel:"↗ InterviewBit Java Q&A"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"dsa",topic:"Mock Interview #2 — verbal walkthrough",desc:"Pick 1 problem. Solve out loud — narrate your thought process. Practise the communication.",link:"https://www.pramp.com/",linkLabel:"↗ Pramp — free mock interviews"},
+{time:"10:45 PM",dot:"break",topic:"Wind down + notes",desc:"30 min",isBreak:true},
+],resources:["↗ pramp.com — free peer mock interviews","↗ interviewing.io — scheduled mocks","📝 Service-based target: Easy + Medium arrays/strings + 1–2 basic DP"]},
+
+{title:"Day 14 — Full Interview Simulation + Behavioral",subtitle:"Mock interview · STAR stories · resume walkthrough",focus:"mixed",badge:"badge-mixed",focusLabel:"Full Mock",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Dress as if you have an interview today",desc:"Mindset shift — treat today as a real interview day",isMorning:true},
+{time:"9:30 AM",dot:"selenium",topic:"Selenium + API written test simulation",desc:"No notes. Write locators, explain POM, write REST Assured test from scratch. Time yourself.",link:"https://www.interviewbit.com/selenium-interview-questions/",linkLabel:"↗ Selenium Q&A – InterviewBit"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"java",topic:"Java coding test — 45-min timer",desc:"1 Easy + 1 Medium LeetCode. Clean IDE. No hints.",link:"https://leetcode.com/",linkLabel:"↗ LeetCode"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"sf",topic:"Salesforce + CI/CD Q&A sprint",desc:"30 questions spoken out loud: Salesforce testing, CI/CD, test strategy, shift-left, metrics.",link:"https://www.guru99.com/salesforce-testing-interview-questions.html",linkLabel:"↗ Salesforce QA Q&A"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"personal",topic:"Resume STAR story prep",desc:"2-min story each: MongoDB (built QA from scratch), Autodesk (12 sprints zero P1), Wipro (Hybrid DDF).",link:"https://www.themuse.com/advice/star-interview-method",linkLabel:"↗ STAR method guide"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"personal",topic:"Behavioral questions prep",desc:"'Critical bug found', 'reduced regression by 65%', 'disagreement with developer', 'mentoring junior QA'.",link:"https://www.youtube.com/watch?v=0nN7Q7DrI6Q",linkLabel:"▶ STAR Answers – Self Made Millennial"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:30 PM",dot:"java",topic:"GitHub repos final polish",desc:"Clean up code, add README to each repo, make sure all tests run green.",link:"https://github.com/",linkLabel:"↗ GitHub"},
+{time:"10:45 PM",dot:"break",topic:"Light review only — no heavy study",desc:"Let knowledge settle",isBreak:true},
+],resources:["📝 Selling points: 10+ years · 4 Salesforce certs · built QA from scratch at MongoDB · zero P1 at Autodesk","📝 STAR stories: framework from scratch · defect prevention · mentoring · stakeholder management","↗ Update LinkedIn with skills + certifications"]},
+
+{title:"Day 15 — Final Revision + Full Mock Interview",subtitle:"End-to-end readiness check · close all remaining gaps",focus:"mixed",badge:"badge-mixed",focusLabel:"Final Revision",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — don't rush",desc:"40 min window",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Skim all 14 days of notes",desc:"This is consolidation. No new learning — just reconnecting dots.",isMorning:true},
+{time:"9:30 AM",dot:"dsa",topic:"Final DSA sprint — 5 weak-area problems",desc:"Only pick topics you struggled with. No new problems — strengthen what you know.",link:"https://leetcode.com/",linkLabel:"↗ LeetCode"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"selenium",topic:"Selenium + REST Assured final checklist",desc:"Mental walk: POM ✓ Waits ✓ TestNG ✓ REST Assured CRUD ✓ JSON Path ✓ Auth ✓ Maven ✓",link:"https://www.interviewbit.com/selenium-interview-questions/",linkLabel:"↗ Review checklist"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"cicd",topic:"CI/CD + Docker final review",desc:"Jenkinsfile stages, Azure YAML, Docker basics, parallel execution. Notes only — no new videos.",link:"https://docs.microsoft.com/en-us/azure/devops/pipelines/",linkLabel:"↗ Azure DevOps Docs"},
+{time:"3:00 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:20 PM",dot:"personal",topic:"Full 90-min mock interview",desc:"20 min intro+Selenium Q&A → 20 min coding → 20 min API → 20 min CI/CD → 10 min behavioral.",link:"https://www.pramp.com/",linkLabel:"↗ Pramp mock interview"},
+{time:"4:50 PM",dot:"break",topic:"Break + note down what you struggled with",desc:"30 min — identify exact weak spots",isBreak:true},
+{time:"5:20 PM",dot:"mixed",topic:"Targeted gap fill",desc:"Address only the specific things from the mock you couldn't answer. 1 hour max.",link:"https://leetcode.com/",linkLabel:"↗ Resources as needed"},
+{time:"6:30 PM",dot:"break",topic:"Tea break",desc:"30 min",isBreak:true},
+{time:"7:00 PM",dot:"personal",topic:"Gym",desc:"1 hour",isBreak:true},
+{time:"8:00 PM",dot:"break",topic:"Dinner + family time",desc:"1 hour",isBreak:true},
+{time:"9:00 PM",dot:"personal",topic:"Resume final polish",desc:"Update with new skills, GitHub links. Max 2 pages. Update LinkedIn.",link:"https://www.linkedin.com/",linkLabel:"↗ LinkedIn"},
+{time:"10:30 PM",dot:"break",topic:"Rest — tomorrow you apply",desc:"",isBreak:true},
+],resources:["↗ pramp.com — free mock interviews","↗ interviewing.io — real SDET mock","📝 Gap list from mock = your Day 16 morning warm-up"]},
+
+{title:"Day 16 — Apply to Jobs + Launch",subtitle:"5+ applications · referrals · LinkedIn · keep the streak",focus:"mixed",badge:"badge-mixed",focusLabel:"Launch Day",
+slots:[
+{time:"8:00 AM",dot:"morning",topic:"Wake up — take it in",desc:"40 min window — you just completed 15 days. No rush.",isMorning:true},
+{time:"8:40 AM",dot:"break",topic:"Breakfast",desc:"20 min",isBreak:true},
+{time:"9:10 AM",dot:"morning",topic:"Read your STAR stories once",desc:"One final read. You're ready. No cramming.",isMorning:true},
+{time:"9:30 AM",dot:"personal",topic:"Apply to TCS Digital + Infosys",desc:"Tailored resume for each. Use naukri.com + LinkedIn Easy Apply. Note application IDs.",link:"https://www.naukri.com/",linkLabel:"↗ Naukri.com"},
+{time:"11:00 AM",dot:"break",topic:"Break",desc:"15 min",isBreak:true},
+{time:"11:15 AM",dot:"personal",topic:"Apply to Wipro + Cognizant + HCL",desc:"LinkedIn Easy Apply. Message hiring managers with a 3-line personalised note.",link:"https://www.linkedin.com/jobs/",linkLabel:"↗ LinkedIn Jobs"},
+{time:"1:00 PM",dot:"break",topic:"Lunch + play with daughter",desc:"1 hour",isBreak:true},
+{time:"2:00 PM",dot:"personal",topic:"Apply to LTIMindtree + Mphasis + Capgemini",desc:"Medium-sized firms often move faster. Note IDs.",link:"https://www.naukri.com/",linkLabel:"↗ Naukri.com"},
+{time:"3:30 PM",dot:"break",topic:"Break + tea",desc:"20 min",isBreak:true},
+{time:"3:50 PM",dot:"personal",topic:"Referral outreach",desc:"Message 5 ex-colleagues from Autodesk and Wipro on LinkedIn. A referral cuts 1–2 interview rounds.",link:"https://www.linkedin.com/",linkLabel:"↗ LinkedIn"},
+{time:"5:30 PM",dot:"break",topic:"Break",desc:"20 min",isBreak:true},
+{time:"5:50 PM",dot:"dsa",topic:"Light DSA warmup — keep the streak alive",desc:"2–3 easy/medium problems. Interviews could come anytime from today.",link:"https://leetcode.com/",linkLabel:"↗ LeetCode daily challenge"},
+{time:"7:00 PM",dot:"break",topic:"Break",desc:"30 min",isBreak:true},
+{time:"7:30 PM",dot:"personal",topic:"Gym — 16 days done!",desc:"1 hour. You earned this one.",isBreak:true},
+{time:"8:30 PM",dot:"break",topic:"Dinner + family celebration",desc:"You finished 16 days. Celebrate properly.",isBreak:true},
+{time:"9:30 PM",dot:"personal",topic:"Set up post-prep daily routine",desc:"From tomorrow: 1 hr DSA + 30 min review + 2 job apps per day until offer.",link:"https://leetcode.com/",linkLabel:"↗ LeetCode daily challenge"},
+{time:"10:45 PM",dot:"break",topic:"Rest — interviews incoming",desc:"",isBreak:true},
+],resources:["🎯 Targets: TCS Digital, Infosys, Wipro, Cognizant, HCL, LTIMindtree, Mphasis, Capgemini","📝 Your edge: 10+ years · 4 Salesforce certs · built QA from scratch at MongoDB · zero P1 at Autodesk","↗ Set SDET/QA Lead job alerts on naukri.com + linkedin.com","📝 After Day 16: 1hr LeetCode + 30min review + 2 job apps per day"]}
+];
+
+const FOCUS_GROUPS={java:[0,1],dsa:[2,3,4,12],selenium:[5,6,11],api:[7,8],cicd:[9],sf:[10]};
+let currentDay=0;
+
+function getState(){try{const r=localStorage.getItem('sdet_v4');return r?JSON.parse(r):{};}catch(e){return{};}}
+function saveState(s){try{localStorage.setItem('sdet_v4',JSON.stringify(s));}catch(e){}}
+function getStudySlots(di){return DAYS[di].slots.filter(s=>!s.isBreak&&!s.isMorning);}
+function getDayPct(di,state){const s=getStudySlots(di);if(!s.length)return 0;return Math.round(s.filter((_,i)=>state[`${di}_${i}`]).length/s.length*100);}
+function isDayDone(di,state){return getDayPct(di,state)===100;}
+
+function toggleSlot(di,si){
+  const state=getState();state[`${di}_${si}`]=!state[`${di}_${si}`];
+  saveState(state);renderDay(di);updateGlobalStats();updateSidebar();
+}
+function markAllDone(){
+  const state=getState();
+  getStudySlots(currentDay).forEach((_,i)=>{state[`${currentDay}_${i}`]=true;});
+  saveState(state);renderDay(currentDay);updateGlobalStats();updateSidebar();
+}
+function confirmReset(){
+  if(confirm('Reset all progress? This cannot be undone.')){
+    localStorage.removeItem('sdet_v4');
+    renderDay(currentDay);updateGlobalStats();updateSidebar();
+  }
+}
+
+function renderDay(di){
+  const d=DAYS[di];const state=getState();
+  const study=getStudySlots(di);
+  const done=study.filter((_,i)=>state[`${di}_${i}`]).length;
+  const pct=study.length?Math.round(done/study.length*100):0;
+  let si=0;let html='';
+
+  d.slots.forEach(slot=>{
+    if(slot.isMorning){
+      html+=`<div class="slot-card is-morning"><span class="slot-time">${slot.time}</span><span class="slot-dot dot-morning"></span><div><div class="slot-topic">${slot.topic}</div><div class="slot-desc">${slot.desc}</div></div><div style="width:22px"></div></div>`;
+    }else if(slot.isBreak){
+      html+=`<div class="slot-card is-break"><span class="slot-time">${slot.time}</span><span class="slot-dot dot-break"></span><div><div class="slot-topic">${slot.topic}</div>${slot.desc?`<div class="slot-desc">${slot.desc}</div>`:''}</div><div style="width:22px"></div></div>`;
+    }else{
+      const idx=si++;const chk=!!state[`${di}_${idx}`];
+      html+=`<div class="slot-card${chk?' done':''}" onclick="toggleSlot(${di},${idx})"><span class="slot-time">${slot.time}</span><span class="slot-dot dot-${slot.dot}"></span><div class="slot-body"><div class="slot-topic">${slot.topic}</div>${slot.desc?`<div class="slot-desc">${slot.desc}</div>`:''}${slot.link?`<a class="slot-link" href="${slot.link}" target="_blank" onclick="event.stopPropagation()"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>${slot.linkLabel}</a>`:''}</div><button class="check-btn${chk?' checked':''}" onclick="event.stopPropagation();toggleSlot(${di},${idx})" aria-label="${chk?'Mark incomplete':'Mark complete'}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></button></div>`;
+    }
+  });
+
+  const res=d.resources.map(r=>`<div class="res-item"><span style="color:var(--text2);flex-shrink:0">→</span><span>${r}</span></div>`).join('');
+  const celeb=pct===100?`<div class="celebration show"><h2>Day ${di+1} complete!</h2><p>Outstanding work. One more day closer to the offer.</p></div>`:'';
+
+  document.getElementById('content').innerHTML=`${celeb}<div class="day-header"><div><div class="day-title">${d.title}</div><div class="day-subtitle">${d.subtitle}</div></div><span class="day-badge ${d.badge}">${d.focusLabel}</span></div><div class="day-progress-wrap"><div class="dp-info"><div class="dp-label">today's progress — ${done} of ${study.length} study sessions done</div><div class="dp-bar"><div class="dp-fill" style="width:${pct}%"></div></div></div><div class="dp-pct">${pct}%</div><button class="btn-complete-all" onclick="markAllDone()">✓ mark all done</button></div><div class="slots">${html}</div><div class="resources-section"><div class="res-heading">resources for today</div>${res}</div>`;
+}
+
+function updateGlobalStats(){
+  const state=getState();
+  const total=DAYS.reduce((a,_,i)=>a+getStudySlots(i).length,0);
+  const done=DAYS.reduce((a,_,i)=>a+getStudySlots(i).filter((_,si)=>state[`${i}_${si}`]).length,0);
+  const pct=total?Math.round(done/total*100):0;
+  document.getElementById('overall-pct').textContent=pct+'%';
+  document.getElementById('overall-bar').style.width=pct+'%';
+  Object.entries(FOCUS_GROUPS).forEach(([f,ids])=>{
+    const d=ids.filter(i=>isDayDone(i,state)).length;
+    const el=document.getElementById('stat-'+f);if(el)el.textContent=`${d}/${ids.length}`;
+  });
+}
+
+function updateSidebar(){
+  const state=getState();
+  DAYS.forEach((_,i)=>{
+    const pct=getDayPct(i,state);
+    const m=document.getElementById(`mini-${i}`);if(m)m.style.width=pct+'%';
+    const b=document.getElementById(`daysidebar-${i}`);
+    if(b){b.classList.toggle('all-done',pct===100);b.classList.toggle('active',i===currentDay);}
+  });
+}
+
+function showDay(idx){
+  currentDay=idx;
+  document.querySelectorAll('.day-btn').forEach((b,i)=>b.classList.toggle('active',i===idx));
+  renderDay(idx);updateSidebar();
+  document.getElementById('content').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+renderDay(0);updateGlobalStats();updateSidebar();
+</script>
+</body>
+</html>
